@@ -432,6 +432,7 @@ class V1Column(tf.keras.layers.Layer):
         dense_shape = np.array(network["synapses"]["dense_shape"])
         syn_ids = np.array(network["synapses"]["syn_ids"])
         delays = np.array(network["synapses"]["delays"])
+
         # Scale down the recurrent weights
         weights = (weights/voltage_scale[self._node_type_ids[indices[:, 0]]])      
         # Use the maximum delay to clip the synaptic delays
@@ -561,6 +562,7 @@ class V1Column(tf.keras.layers.Layer):
         print(f"    > # BKG input synapses {len(bkg_input_indices)}")
         del bkg_input_indices, bkg_input_weights, bkg_input_syn_ids, bkg_input_delays
 
+    #calculates lgn input from spikes
     def calculate_input_current_from_spikes(self, x_t):
         # x_t: Shape [batch_size, input_dim]
         # batch_size = tf.shape(x_t)[0]
@@ -569,6 +571,7 @@ class V1Column(tf.keras.layers.Layer):
         non_zero_indices = tf.where(x_t > 0)
         batch_indices = non_zero_indices[:, 0]
         pre_neuron_indices = non_zero_indices[:, 1]
+
         # Get the indices into self.recurrent_indices for each pre_neuron_index
         # self.pre_ind_table is a RaggedTensor or a list of lists mapping pre_neuron_index to indices in recurrent_indices
         new_indices, new_weights, new_syn_ids, post_in_degree, _ = get_new_inds_table(self.input_indices, self.input_weight_values, self.input_syn_ids, pre_neuron_indices, self.pre_input_ind_table)
@@ -597,7 +600,8 @@ class V1Column(tf.keras.layers.Layer):
         # i_in_flat = tf.reshape(i_in_flat, [batch_size, -1])
 
         return i_in_flat
-    
+
+    #calculates lgn input from firing probabilities
     def calculate_input_current_from_firing_probabilities(self, x_t):
         """
         Calculate the input current to the LGN neurons from the input layer.
@@ -631,7 +635,7 @@ class V1Column(tf.keras.layers.Layer):
 
         return i_in_flat
     
-    
+
     def calculate_noise_current(self, rest_of_brain):
         # x_t: Shape [batch_size, input_dim]
         batch_size = tf.shape(rest_of_brain)[0]
@@ -670,7 +674,8 @@ class V1Column(tf.keras.layers.Layer):
             i_in_flat = tf.cast(i_in_flat, dtype=self.compute_dtype)
 
         return i_in_flat
-    
+
+    #
     def calculate_i_rec_with_custom_grad(self, rec_z_buf):     
         # # Replace the original function call with:
         # i_rec_flat = calculate_synaptic_currents_cuda(
@@ -742,12 +747,17 @@ class V1Column(tf.keras.layers.Layer):
                 
         # Extract the network variables from the state
         z_buf, v, r, asc, psc_rise, psc = state
+
+        #CONCATENATE SEPARATED SPIKES HERE
         # Get previous spikes
         prev_z = z_buf[:, :self._n_neurons]  # Shape: [batch_size, n_neurons]
         # Define the spikes buffer
+        #DAMPENED_Z_BUF IS USED FOR A GRADIENT TRICK TO REDUCE SPIKE GRADIENT
         dampened_z_buf = z_buf * self._recurrent_dampening  # dampened version of z_buf 
         # Now we use tf.stop_gradient to prevent the term (z_buf - dampened_z_buf) to be trained
         rec_z_buf = (tf.stop_gradient(z_buf - dampened_z_buf) + dampened_z_buf)  
+
+        #CALCULATES THE
         # Calculate the recurrent postsynaptic currents
         i_rec = self.calculate_i_rec_with_custom_grad(rec_z_buf)
         # Calculate the postsynaptic current from the external input
@@ -885,6 +895,7 @@ def create_model(
         batch_size = batch_size
 
     # Create the V1Column cell
+    # cell refers to a cell in the keras RNN API
     print('Creating the V1 column...')
     # time0 = time()
     cell = V1Column(

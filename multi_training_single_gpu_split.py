@@ -38,8 +38,8 @@ import logging
 tf.get_logger().setLevel(logging.INFO)
 
 
-print("--- CUDA version: ", tf.sysconfig.get_build_info()["cuda_version"])
-print("--- CUDNN version: ", tf.sysconfig.get_build_info()["cudnn_version"])
+#print("--- CUDA version: ", tf.sysconfig.get_build_info()["cuda_version"])
+#print("--- CUDNN version: ", tf.sysconfig.get_build_info()["cudnn_version"])
 print("--- TensorFlow version: ", tf.__version__)
 
 # For CUDA Runtime API
@@ -122,6 +122,10 @@ def main(_):
         load_fn = load_sparse.cached_load_v1
     else:
         load_fn = load_sparse.load_v1
+
+
+    #either load once and then split, or divide later
+    #these are dictionary level network objects, not the computation graph itself
     network, lgn_input, bkg_input = load_fn(flags, flags.neurons, flag_str=flag_str)
     print(f"Model files loading: {time()-t0:.2f} seconds\n")
 
@@ -397,6 +401,7 @@ def main(_):
         # Provides the opportunity to compute gradients wrt. membrane voltages at all time steps
         # Not important for general use
         zero_state = rsnn_layer.cell.zero_state(per_replica_batch_size, dtype=dtype)
+
         # state_variables = tf.nest.map_structure(lambda a: tf.Variable(
         #     a, trainable=False, synchronization=tf.VariableSynchronization.ON_READ
         # ), zero_state)
@@ -466,6 +471,7 @@ def main(_):
         # Load the spontaneous probabilities once
         spontaneous_prob = compute_spontaneous_lgn_firing_rates()
 
+    #y here is the OSI/DSI label
     def roll_out(_x, _y, _state_variables, spontaneous=False, trim=True):
 
         # _initial_state = tf.nest.map_structure(lambda _a: _a.read_value(), state_variables)
@@ -541,7 +547,8 @@ def main(_):
         ### Forward propagation of the model
         with tf.GradientTape() as tape:
             # _out, _p, _loss, _aux, _ = roll_out(_x, _y, _w, trim=trim, spontaneous=spontaneous)
-            _out, _loss, _aux = roll_out(tf.cast(_x, dtype), _y, state_variables, trim=trim, spontaneous=spontaneous)
+            _out, _loss, _aux = roll_out(tf.cast(_x, dtype), _y,
+                                         state_variables, trim=trim, spontaneous=spontaneous)
             # Scale the loss for float16         
             if flags.dtype=='float16':
                 _scaled_loss = optimizer.get_scaled_loss(_loss)

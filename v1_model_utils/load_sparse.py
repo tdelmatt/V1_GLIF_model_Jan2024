@@ -225,6 +225,7 @@ def load_network(
         node_type_id = np.array(h5_file['nodes']['v1']['node_type_id'], dtype=np.int32)
         r = np.sqrt(x**2 + z**2)  # the maximum radius is 845
 
+    #SEEMS LIKE HERE YOU CAN TAKE A SUBSET OF THE NETWORK
     ### CHOOSE THE NETWORK NODES ###
     if n_neurons > n_nodes:  # used to be an explicit number: 296991
         raise ValueError(f"There are only {n_nodes} neurons in the network")
@@ -255,7 +256,7 @@ def load_network(
     else: # if no condition is met, all neurons are selected
         sel = np.ones(n_nodes, dtype=np.bool_)
 
-    # Get the number of neurons in the chosen network and update the traslation arrays
+    # Get the number of neurons in the chosen network and update the translation arrays
     n_nodes = np.sum(sel)
     print(f"> Number of Neurons: {n_nodes}")
     tf_id_to_bmtk_id = tf_id_to_bmtk_id[sel] # tf idx '0' corresponds to 'tf_id_to_bmtk_id[0]' bmtk idx
