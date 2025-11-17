@@ -990,7 +990,7 @@ class Callbacks:
         if spontaneous_training:
             self.neuropixels_feature = 'Spontaneous rate (Hz)'
         else:
-            self.neuropixels_feature = 'Evoked rate (Hz)'  
+            self.neuropixels_feature = 'Evoked rate (Hz)'
         self.model = model
         self.optimizer = optimizer
         self.flags = flags

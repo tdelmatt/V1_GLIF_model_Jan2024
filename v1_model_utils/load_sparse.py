@@ -160,7 +160,9 @@ def load_network(
     connected_selection=True,
     tensorflow_speed_up=False,
     random_weights=False,
-    uniform_weights=False):
+    uniform_weights=False,
+    selection=None,
+):
 
     rd = np.random.RandomState(seed=seed)
     
@@ -229,6 +231,9 @@ def load_network(
     ### CHOOSE THE NETWORK NODES ###
     if n_neurons > n_nodes:  # used to be an explicit number: 296991
         raise ValueError(f"There are only {n_nodes} neurons in the network")
+
+    elif selection is not None:
+        sel = selection
     
     elif connected_selection: # this condition takes the n_neurons closest neurons to the origin
         sorted_ind = np.argsort(r)
@@ -690,7 +695,7 @@ def reduce_input_population(input_population, new_n_input, seed=3000):
 
   
 # @profile
-def load_v1(flags, n_neurons, flag_str=''):
+def load_v1(flags, n_neurons, flag_str='', selection=None):
     # Initialize the network 
     t0 = time()
     network = load_network(
@@ -703,7 +708,8 @@ def load_v1(flags, n_neurons, flag_str=''):
                         connected_selection=flags.connected_selection,
                         tensorflow_speed_up=False,
                         random_weights=flags.random_weights,
-                        uniform_weights=flags.uniform_weights
+                        uniform_weights=flags.uniform_weights,
+                        selection=selection
     )
     print('Load_network: %.2f seconds' % (time() - t0))
 
